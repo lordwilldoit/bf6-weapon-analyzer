@@ -37,26 +37,26 @@ function Stage({ weapon, color, big }: { weapon: Weapon; color: string; big: boo
       <div className="relative">
         <WeaponImage weapon={weapon} className={`w-full rounded-md ${big ? 'aspect-[16/8]' : 'aspect-[16/9]'}`} />
         <Corners color={color} />
-        {big && (
-          <>
-            <Callout className="left-3 top-3" label="Caliber" value={weapon.caliber} />
-            <Callout className="right-3 top-3 text-right" label="Fire modes" value={weapon.fireModes.map(m => modeName[m] ?? m).join(' · ')} />
-            <Callout className="bottom-3 left-3" label="Magazine" value={`${weapon.magazine} rounds`} />
-            <Callout className="bottom-3 right-3 text-right" label="Muzzle velocity" value={`${weapon.velocity} m/s`} />
-          </>
-        )}
         {!big && <span className="absolute left-2 top-2 rounded-sm bg-ink/80 px-1.5 py-0.5 text-[11px] font-semibold" style={{ color }}>{weapon.name}</span>}
       </div>
+      {big && (
+        <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-md bg-white/[0.06] sm:grid-cols-4">
+          <Spec label="Caliber" value={weapon.caliber} />
+          <Spec label="Fire modes" value={weapon.fireModes.map(m => modeName[m] ?? m).join(' · ')} />
+          <Spec label="Magazine" value={`${weapon.magazine} rounds`} />
+          <Spec label="Muzzle velocity" value={`${weapon.velocity} m/s`} />
+        </dl>
+      )}
       <div className="mt-1.5"><PhotoCredit weapon={weapon} /></div>
     </div>
   );
 }
 
-function Callout({ label, value, className }: { label: string; value: ReactNode; className: string }) {
+function Spec({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className={`absolute hidden max-w-[45%] rounded-sm bg-ink/85 px-2.5 py-1.5 ring-1 ring-white/10 backdrop-blur-sm sm:block ${className}`}>
-      <div className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-accent">{label}</div>
-      <div className="truncate text-[12.5px] font-medium text-fg">{value}</div>
+    <div className="min-w-0 bg-ink-2 px-3 py-2">
+      <dt className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-accent">{label}</dt>
+      <dd className="truncate text-[13px] font-medium text-fg">{value}</dd>
     </div>
   );
 }
