@@ -1,0 +1,70 @@
+name: Update weapon data
+
+# Once a day, pull the latest data from the BF6 Weapon Analyzer (raymdl) and, if it
+# changed, rebuild both sites' data and republish. If the data looks wrong or the
+# build fails, the run stops before anything is committed, and GitHub emails you.
+on:
+  schedule:
+    - cron: '17 9 * * *'   # 09:17 UTC, about 4:17 am in Toronto
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the latest data
+        run: git clone --depth 1 https://github.com/raymdl/BF6-Weapon-Analyzer.git "$RUNNER_TEMP/upstream"
+
+      - name: Check whether it changed
+        id: src
+        run: |
+          cd "$RUNNER_TEMP/upstream/data"
+          new=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          old=$(head -n1 "$GITHUB_WORKSPACE/data-source.txt" 2>/dev/null || echo none)
+          echo "hash=$new" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git -C "$RUNNER_TEMP/upstream" rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          if [ "$new" = "$old" ]; then echo "changed=false" >> "$GITHUB_OUTPUT"; echo "No new data."; else echo "changed=true" >> "$GITHUB_OUTPUT"; echo "New data found."; fi
+
+      - name: Rebuild the weapon data
+        if: steps.src.outputs.changed == 'true'
+        run: |
+          python3 scripts/generate-data.py "$RUNNER_TEMP/upstream/data"
+          python3 scripts/armory-data.py "$RUNNER_TEMP/upstream/data" "$RUNNER_TEMP/armory-data.json"
+          python3 scripts/update-armory.py "$RUNNER_TEMP/armory-data.json"
+          echo "${{ steps.src.outputs.hash }}" > data-source.txt
+
+      - uses: actions/setup-node@v4
+        if: steps.src.outputs.changed == 'true'
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Make sure the site still builds
+        if: steps.src.outputs.changed == 'true'
+        run: |
+          npm ci
+          npm run build
+
+      - name: Commit and republish
+        if: steps.src.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          site_changed=true
+          git diff --quiet -- src/data public/armory && site_changed=false
+          git add data-source.txt src/data public/armory
+          git commit -m "Update weapon data from BF6 Weapon Analyzer (${{ steps.src.outputs.commit }})"
+          git push
+          if [ "$site_changed" = true ]; then gh workflow run deploy.yml --ref main; else echo "Source changed but nothing the sites use did."; fi
