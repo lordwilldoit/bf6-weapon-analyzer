@@ -42,3 +42,27 @@ To add a stat, add one entry to `PRIMARY` or `ADVANCED` in `src/lib/metrics.ts`.
   They assume 100 health, every shot hitting the chest, and firing at the listed rate. Shotguns assume every pellet hits.
 - Console differs only in recoil, using the game's 0.95 console recoil multiplier.
 - Fan-made. Not affiliated with Electronic Arts or DICE.
+
+## Armory Loadouts
+
+Open `/armory/` on the GitHub Pages site (locally: `npm run dev`, then visit
+`/armory/`). The loadout builder uses the same weapon and attachment data and
+original optimizer; the standalone page uses native HTML, CSS and JS as before.
+
+- `public/armory/data.json`: generated game dataset.
+- `public/armory/engine.js`: existing budget solver and game stat calculations.
+- `src/armory/model.ts`: strictly typed loadout model and validation; compiled
+  to `public/armory/model.js` by the build.
+- `public/armory/app.js` and `armory.css`: builder, picker, saved builds,
+  comparison, link sharing and PNG export.
+- `public/armory/photos.json`: licensed counterpart references from the
+  existing photo catalog, with credits and placeholders if unavailable.
+
+Class gear is a curated subset from EA's official Battlefield 6 class guides.
+Weapon data follows the existing community-source refresh workflow, not a live
+EA API. Builds are saved locally; older Armory saves are migrated where they
+can be validated and the original legacy storage is retained.
+
+Run `npm run lint` (TypeScript and JavaScript syntax checks),
+`npm run test:armory` (data, optimizer, validation and DOM regression tests),
+and `npm run build` before deploying. GitHub Pages runs these automatically.
