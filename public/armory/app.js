@@ -37,6 +37,9 @@ const button=(action,label,cls='')=>'<button class="btn '+cls+'" data-action="'+
 const baseval=(w)=>statsFor(w,toBest(w,stock(w)));
 function statCells(w,b){const st=value(w,b),base=baseval(w);return KSTAT.map(m=>{const val=st[m.k],baseline=base[m.k];if(val==null)return '';const diff=baseline&&Number.isFinite(val)&&Number.isFinite(baseline)?(val/baseline-1)*100:0;const changed=Math.abs(diff)>=.1,good=diff*m.better>0;const cls=changed?(good?'good':'bad'):'';const width=Number.isFinite(val)&&Number.isFinite(baseline)?(baseline===0?50:Math.min(100,Math.max(4,50+(val/baseline-1)*50*m.better))):50;return '<div class="stat"><div class="stat-head"><span>'+esc(m.label)+'</span><span class="stat-val">'+esc(m.f(val))+' <small>'+esc(val===Infinity?'':m.unit)+'</small>'+(changed?'<span class="delta '+cls+'">'+(diff>0?'+':'')+diff.toFixed(1)+'%</span>':'')+'</span></div><div class="stat-track" title="'+esc(m.hint(w))+'"><i class="'+cls+'" style="width:'+width+'%"></i></div></div>'}).join('')}
 function attachmentSlots(w,b){return slotList(w).map(sl=>{const a=options(w,sl).find(o=>o.id===b.attachments[sl]);return '<button class="slot" data-pick="attachment:'+esc(sl)+'"><span class="slotmeta"><small>'+esc(LABEL[sl]||sl)+'</small><strong class="attachment-name">'+esc(a?.n||'None')+'</strong></span><span class="attachment-price">'+(a?.p||0)+' pts</span><span class="slot-arrow" aria-hidden="true">+</span></button>'}).join('')}
+window.customElements.define('hk-inspect',class extends HTMLElement {
+ connectedCallback(){queueMicrotask(()=>{if(this.isConnected)import('./hk416/view.js').then(m=>m.show(this)).catch(()=>{this.querySelector('p').textContent='3D unavailable. Showing the studio render.'})})}
+});
 const references={
  hk433:['HK433','867e46ffb96648f28b9143be0dc5e98f','adriahnmiguel','heckler-koch-hk433'],
  hk416:['HK416','0d8a10c701594d77bc078df63ab60da4','Nexor','hk416']
@@ -46,7 +49,9 @@ function inspection(w){
  if(w.id!=='m433')return photo(w)+credit(w);
  const buttons=['photo','hk433','hk416'].map(key=>'<button type="button" class="btn '+(key===reference?'primary':'')+'" data-reference="'+key+'" aria-pressed="'+(key===reference)+'">'+(key==='photo'?'Photo':references[key][0]+' 3D')+'</button>').join('');
  let content=photo(w)+credit(w);
- if(reference!=='photo'){
+ if(reference==='hk416'){
+ content='<hk-inspect style="display:block;overflow:hidden;border-radius:8px;background:#151719"><img style="width:100%" src="./hk416/poster.webp" alt="HK416 studio render by Armory from Nexor’s model"><p class="helper" role="status">Loading 3D view…</p><div class="actions" style="display:none;flex-wrap:wrap;padding:8px"><button class="btn" data-cmd="scope">Hide optic</button><button class="btn" data-cmd="in" aria-label="Zoom in">+</button><button class="btn" data-cmd="out" aria-label="Zoom out">−</button><button class="btn" data-cmd="reset">Reset view</button></div></hk-inspect><p class="helper"><a href="https://sketchfab.com/3d-models/hk416-0d8a10c701594d77bc078df63ab60da4" target="_blank" rel="noopener">HK416 by Nexor</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Converted and compressed for Armory. Optic visibility is independent of M433 stats.</p>';
+ }else if(reference!=='photo'){
   const [name,id,artist,slug]=references[reference];
   content='<iframe title="'+name+' by '+artist+' on Sketchfab" src="https://sketchfab.com/models/'+id+'/embed?autostart=1" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen loading="lazy" style="border:0;width:100%;height:clamp(260px,40vw,450px);border-radius:8px"></iframe><p class="helper"><a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/'+slug+'-'+id+'">'+name+' by '+artist+' on Sketchfab ↗</a> · '+(reference==='hk416'?'Separate HK416 reference. ':'')+'Attachment changes affect stats only.</p>';
  }
@@ -92,3 +97,4 @@ $('#nameForm').addEventListener('submit',e=>{e.preventDefault();const l=saved.fi
 window.addEventListener('hashchange',()=>{if(data)route()});
 async function boot(){try{const r=await fetch('./data.json');if(!r.ok)throw Error('Weapon data could not be loaded.');data=parseData(await r.json());W=data.weapons;initEngine(data);try{const r=await fetch('./photos.json');if(r.ok)photos=await r.json()}catch{}const old=storageGet(STORE,[]);let skipped=0;saved=Array.isArray(old)?old.flatMap(l=>{try{return [parseLoadout(l,W)]}catch{skipped++;return []}}):[];if(skipped){storagePut(STORE+'-recovery',old);notice=skipped+' saved build(s) need review after a data update. A recovery copy was kept in browser storage.';}try{const d=storageGet(DRAFT,null);if(d)current=parseLoadout(d,W)}catch{}migrate();if(!current.primary&&!current.secondary&&!storageGet(DRAFT,null)){const w=weapon('m433')||W.find(x=>x.cls!=='Sidearm');current.primary={weaponId:w.id,attachments:stock(w)};persistDraft()}route()}catch(e){data=null;main.innerHTML='<div class="state"><h1>Unable to load armory</h1><p>'+esc(e.message)+'</p><button class="btn primary" id="retry">Try again</button></div>';$('#retry').onclick=()=>location.reload()}}
 boot();
+
