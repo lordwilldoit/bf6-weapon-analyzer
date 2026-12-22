@@ -3,7 +3,7 @@ import type { Weapon, DataMeta } from './types';
 
 export const DATA_META: DataMeta = {
   "gameBuild": "2.1.3.0",
-  "verifiedOn": "2026-12-16",
+  "verifiedOn": "2026-12-21",
   "consoleRecoilMultiplier": 0.95,
   "sourceName": "BF6 Weapon Analyzer (raymdl)",
   "sourceUrl": "https://github.com/raymdl/BF6-Weapon-Analyzer"
